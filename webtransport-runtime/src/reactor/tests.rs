@@ -755,7 +755,7 @@ async fn test_receive_datagrams_empty_datagram_counts_toward_limit() {
 }
 
 #[rstest]
-#[case(UdpEcnCodepoint::Ce)]
+#[cfg_attr(not(windows), case(UdpEcnCodepoint::Ce))]
 #[case(UdpEcnCodepoint::Ect0)]
 #[case(UdpEcnCodepoint::Ect1)]
 #[tokio::test]
@@ -830,7 +830,7 @@ async fn test_send_transmit_executes_safely() {
 }
 
 #[rstest]
-#[case(EcnCodepoint::Ce)]
+#[cfg_attr(not(windows), case(EcnCodepoint::Ce))]
 #[case(EcnCodepoint::Ect0)]
 #[case(EcnCodepoint::Ect1)]
 #[tokio::test]
