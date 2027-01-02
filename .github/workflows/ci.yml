@@ -117,15 +117,23 @@ jobs:
           rustup toolchain install
 
       - name: Install coverage tools
+        if: matrix.os != 'windows-11-vs2026-arm'
         run: |
           rustup component add llvm-tools
           cargo install --locked cargo-llvm-cov
 
       - name: Run tests
+        if: matrix.os != 'windows-11-vs2026-arm'
         run: |
           cargo llvm-cov --locked --lcov --output-path coverage-${{ matrix.os }}.lcov
 
+      - name: Run tests without coverage
+        if: matrix.os == 'windows-11-vs2026-arm'
+        run: |
+          cargo test --locked
+
       - name: Upload coverage
+        if: matrix.os != 'windows-11-vs2026-arm'
         uses: actions/upload-artifact@v7
         with:
           name: coverage-reports-${{ matrix.os }}
