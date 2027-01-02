@@ -1,0 +1,26 @@
+[package]
+name = "webtransport"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "An async-native WebTransport stack"
+repository.workspace = true
+keywords = ["async", "http3", "quic", "webtransport"]
+categories = ["asynchronous", "network-programming", "web-programming"]
+
+[dependencies]
+bytes.workspace = true
+rustc-hash.workspace = true
+tokio = { workspace = true, features = ["rt"] }
+tracing.workspace = true
+webtransport-protocol.workspace = true
+webtransport-runtime.workspace = true
+webtransport-transport.workspace = true
+
+[dev-dependencies]
+rstest.workspace = true
+tokio = { workspace = true, features = ["io-util"] }
+
+[lints]
+workspace = true

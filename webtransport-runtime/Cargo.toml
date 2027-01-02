@@ -1,0 +1,25 @@
+[package]
+name = "webtransport-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "An autonomous WebTransport runtime"
+repository.workspace = true
+keywords = ["async", "http3", "quic", "webtransport"]
+categories = ["asynchronous", "network-programming", "web-programming"]
+
+[dependencies]
+bytes.workspace = true
+quinn-udp.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+webtransport-protocol.workspace = true
+webtransport-transport.workspace = true
+
+[dev-dependencies]
+rstest.workspace = true
+tokio = { workspace = true, features = ["rt"] }
+
+[lints]
+workspace = true

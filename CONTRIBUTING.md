@@ -1,0 +1,71 @@
+# Contributing to WebTransport
+
+Thank you for your interest in contributing to WebTransport. This document defines the technical standards for contributors.
+
+## Code of Conduct
+
+This project adheres to a [Code of Conduct](CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code.
+
+## Security Vulnerabilities
+
+Please **do not** report security vulnerabilities via public GitHub issues. For reporting instructions and disclosure policies, consult the [Security Policy](SECURITY.md).
+
+## Developer Certificate of Origin (DCO)
+
+To ensure legal compliance, we enforce the [Developer Certificate of Origin (DCO) 1.1](https://developercertificate.org/). By contributing, you certify that you have the right to submit the patch. You **must** sign off every commit by adding a `Signed-off-by` line.
+
+## Implementation Philosophy
+
+Before contributing, review our [Implementation Philosophy](PHILOSOPHY.md). All contributions must align with the architectural principles defined therein.
+
+## Development Environment
+
+### Prerequisites
+
+- **C compiler**: Required for building AWS-LC (Clang on Windows ARM64).
+- **Git**: Version control.
+- **rustup**: Rust toolchain management.
+
+### Setup
+
+```bash
+git clone https://github.com/<your-username>/webtransport.git
+cd webtransport
+git remote add upstream https://github.com/wtransport/webtransport.git
+```
+
+## Coding Standards
+
+All contributions must adhere to the following style requirements:
+
+- **Formatting**: `cargo fmt`
+- **Linting**: `clippy`
+- **Documentation**: Concise single-line documentation comments for public items.
+
+## Testing
+
+Execute `cargo test` to validate the workspace.
+
+**Requirement**: New features must include positive, negative, and edge-case tests.
+
+## Auditing
+
+Execute `cargo-deny` to validate supply chain integrity. Passing the local audit is mandatory before submission.
+
+## Commit & PR Process
+
+1.  **Commit**: Sign-off is mandatory (`git commit -s`). Follow Conventional Commits.
+2.  **Submission**: Open a PR against `main` with technical rationale.
+
+## Release Process
+
+Releases follow Semantic Versioning. Maintainers update the version source of truth and finalize `CHANGELOG.md` before merging to `main`.
+
+## Protocol Compliance
+
+Contributions must adhere to the IETF WebTransport specifications:
+
+- [WebTransport over HTTP/3](https://datatracker.ietf.org/doc/draft-ietf-webtrans-http3/)
+- [RFC 9000 (QUIC)](https://www.rfc-editor.org/rfc/rfc9000.txt)
+- [RFC 9114 (HTTP/3)](https://www.rfc-editor.org/rfc/rfc9114.txt)
+- [RFC 9297 (HTTP Datagrams)](https://www.rfc-editor.org/rfc/rfc9297.txt)

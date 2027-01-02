@@ -1,0 +1,29 @@
+[package]
+name = "webtransport-transport"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "A Sans-I/O WebTransport transport"
+repository.workspace = true
+keywords = ["http3", "quic", "sans-io", "webtransport"]
+categories = ["network-programming", "web-programming"]
+
+[dependencies]
+bytes.workspace = true
+quinn-proto.workspace = true
+rand.workspace = true
+rcgen.workspace = true
+rustc-hash.workspace = true
+rustls.workspace = true
+rustls-native-certs.workspace = true
+time.workspace = true
+tracing.workspace = true
+webpki-roots.workspace = true
+webtransport-protocol.workspace = true
+
+[dev-dependencies]
+rstest.workspace = true
+
+[lints]
+workspace = true

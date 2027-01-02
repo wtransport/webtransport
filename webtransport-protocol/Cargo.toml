@@ -1,0 +1,21 @@
+[package]
+name = "webtransport-protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "A Sans-I/O WebTransport core"
+repository.workspace = true
+keywords = ["http3", "quic", "sans-io", "webtransport"]
+categories = ["network-programming", "web-programming"]
+
+[dependencies]
+bytes.workspace = true
+rustc-hash.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+rstest.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,23 @@
+# Environment
+.env
+.env.*
+
+# IDE
+*.sublime-project
+*.sublime-workspace
+.idea/
+.vscode/*
+!.vscode/settings.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Rust
+target/
+
+# SSL/TLS certificates
+*.crt
+*.key
+*.p12
+*.pem
