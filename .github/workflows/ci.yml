@@ -1,0 +1,252 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_HOME: ${{ github.workspace }}/.cargo
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            .cargo/registry
+            target/
+          key: ${{ runner.os }}-${{ runner.arch }}-lint-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-lint-
+
+      - name: Install rust toolchain
+        run: |
+          rustup toolchain install
+
+      - name: Run linters
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo doc --no-deps --locked
+
+  audit:
+    needs: lint
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            .cargo/.crates.toml
+            .cargo/.crates2.json
+            .cargo/bin
+            .cargo/registry
+          key: ${{ runner.os }}-${{ runner.arch }}-audit-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-audit-
+
+      - name: Install rust toolchain
+        run: |
+          rustup toolchain install
+
+      - name: Install audit tools
+        run: |
+          cargo install --locked cargo-deny
+
+      - name: Run audit
+        run: |
+          cargo deny check
+
+  test:
+    needs: audit
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - macos-26
+          - macos-26-intel
+          - ubuntu-26.04
+          - ubuntu-26.04-arm
+          - windows-11-vs2026-arm
+          - windows-2025-vs2026
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            .cargo/.crates.toml
+            .cargo/.crates2.json
+            .cargo/bin
+            .cargo/registry
+            target/
+          key: ${{ runner.os }}-${{ runner.arch }}-test-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-test-
+
+      - name: Install rust toolchain
+        run: |
+          rustup toolchain install
+
+      - name: Install coverage tools
+        run: |
+          rustup component add llvm-tools
+          cargo install --locked cargo-llvm-cov
+
+      - name: Run tests
+        run: |
+          cargo llvm-cov --locked --lcov --output-path coverage-${{ matrix.os }}.lcov
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-reports-${{ matrix.os }}
+          path: coverage-*.lcov
+
+  report:
+    needs: test
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Download coverage
+        uses: actions/download-artifact@v8
+        with:
+          path: coverage-reports/
+          pattern: coverage-reports-*
+
+      - name: Publish coverage
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          slug: wtransport/webtransport
+          directory: ./coverage-reports/
+
+  build-packages:
+    needs: test
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            .cargo/registry
+            target/
+          key: ${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-build-
+
+      - name: Install rust toolchain
+        run: |
+          rustup toolchain install
+
+      - name: Build packages
+        run: |
+          cargo package --locked
+
+  conclusion:
+    needs: [lint, audit, test, build-packages]
+    if: always()
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Report failure
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          exit 1
+
+  publish-packages:
+    needs: build-packages
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      id-token: write
+    environment:
+      name: crates-io
+      url: https://crates.io/crates/webtransport
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Install rust toolchain
+        run: |
+          rustup toolchain install
+
+      - name: Extract version
+        id: extract_version
+        run: echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify version
+        env:
+          VERSION: ${{ steps.extract_version.outputs.version }}
+        run: |
+          grep -Fx "version = \"$VERSION\"" Cargo.toml
+          grep -F "## [$VERSION] - " CHANGELOG.md
+          grep -F "[$VERSION]: " CHANGELOG.md
+
+      - name: Login crates.io
+        id: login
+        uses: rust-lang/crates-io-auth-action@v1
+
+      - name: Publish packages
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.login.outputs.token }}
+        run: |
+          cargo publish --locked --workspace
+
+  publish-release:
+    needs: publish-packages
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Extract notes
+        run: |
+          awk -v version="${GITHUB_REF#refs/tags/v}" '
+            /^## \[/ { found = index($0, "## [" version "]") == 1 }
+            found
+            index($0, "[" version "]: ") == 1 { print "**Full Changelog**: " $2 }
+          ' CHANGELOG.md > notes.md
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --notes-file notes.md --title "$GITHUB_REF_NAME" --verify-tag

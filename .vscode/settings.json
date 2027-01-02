@@ -1,0 +1,4 @@
+{
+  "git.alwaysSignOff": true,
+  "rust-analyzer.check.command": "clippy"
+}
